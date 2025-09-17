@@ -1,0 +1,105 @@
+def calculate_efficiency(voc, isc, ff, pin):
+    """
+    Calculate the efficiency of a solar cell.
+    """
+    if pin <= 0:
+        raise ValueError("Input power (Pin) must be greater than 0.")
+    p_out = voc * isc * ff
+    efficiency = (p_out / pin) * 100
+    return efficiency
+
+
+def calculate_daily_yield(irradiance_list, efficiency, area_m2=1.0):
+    """
+    Calculate daily energy yield from a time series of irradiance data.
+    
+    Parameters:
+    irradiance_list (list of float): Irradiance values in W/m² at regular time intervals (e.g., hourly).
+    efficiency (float): Efficiency (0–1 scale).
+    area_m2 (float): Area of the solar cell/module in m². Default is 1 m².
+    
+    Returns:
+    float: Daily energy yield in Wh
+    """
+    interval_hours = 24 / len(irradiance_list)  # e.g., 1 hour if 24 values
+    total_energy_wh = 0
+
+    for ghi in irradiance_list:
+        power_output = ghi * efficiency * area_m2  # Instantaneous output
+        total_energy_wh += power_output * interval_hours
+
+    return total_energy_wh
+
+import math
+
+def calculate_voc_from_ideal_diode(isc, i0, temperature_celsius=25.0, ideality_factor=1.0):
+    """
+    Calculate the open circuit voltage (Voc) using the ideal diode equation.
+    
+    Parameters:
+    isc (float): Short circuit current (A)
+    i0 (float): Reverse saturation current (A)
+    temperature_celsius (float): Temperature in Celsius (default is 25°C)
+    ideality_factor (float): Ideality factor (usually between 1–2)
+    
+    Returns:
+    float: Open circuit voltage (V)
+    """
+    # Constants
+    k = 1.3806e-23  # Boltzmann constant (J/K)
+    q = 1.6022e-19  # Elementary charge (C)
+    T = temperature_celsius + 273.15  # Convert to Kelvin
+
+    if i0 <= 0 or isc <= 0:
+        raise ValueError("ISC and I0 must be greater than 0.")
+
+    voc = (ideality_factor * k * T / q) * math.log((isc / i0) + 1)
+    return voc
+
+def main( ):
+
+    print("\n🔋 Solar Cell Efficiency Calculator")
+    print("--------------------------------------")
+
+    calc_voc_option = input("Do you want to calculate Voc using the ideal diode equation? (y/n): ").lower()
+    
+    if calc_voc_option == "y":
+        isc = float(input("Enter Short Circuit Current, ISC (A) [default: 3.5]: ") or 3.5)
+        i0 = float(input("Enter Reverse Saturation Current, I0 (A) [e.g., 1e-10]: ") or 1e-10)
+        temp_c = float(input("Enter Cell Temperature (°C) [default: 25]: ") or 25.0)
+        n = float(input("Enter Ideality Factor n (1-2) [default: 1.0]: ") or 1.0)
+        
+        try:
+            voc = calculate_voc_from_ideal_diode(isc, i0, temp_c, n)
+            print(f"\n🔎 Calculated Voc = {voc:.4f} V")
+        except Exception as e:
+            print(f"⚠️ Error calculating Voc: {e}")
+            return
+    else:
+        voc = float(input("Open Circuit Voltage, VOC (V) [default: 0.611]: ") or 0.611)
+        isc = float(input("Short Circuit Current, ISC (A) [default: 3.5]: ") or 3.5)
+
+    ff = float(input("Fill Factor, FF (0–1) [default: 0.7]: ") or 0.7)
+    pin = float(input("Input Power, Pin (W) [default: 10.0]: ") or 10.0)
+
+    efficiency = calculate_efficiency(voc, isc, ff, pin)
+    print(f"\n✅ Efficiency: {efficiency:.2f}%")
+
+    def calculate_isc_from_current_density(jsc, area_m2=1.0, normalize=False): 
+        use_irradiance = input("\nDo you want to input irradiance data to compute daily yield? (y/n): ").lower()
+    
+    if use_irradiance == "y":
+        print("\nEnter irradiance values in W/m² separated by commas (e.g., 1000, 800, ..., 0):")
+        irradiance_input = input("Irradiance data: ")
+        try:
+            irradiance_values = [float(x.strip()) for x in irradiance_input.split(",") if x.strip()]
+            daily_yield = calculate_daily_yield(irradiance_values, efficiency / 100)  # convert to 0–1
+            print(f"☀️ Estimated Daily Energy Yield: {daily_yield:.2f} Wh")
+        except Exception as e:
+            print(f"⚠️ Invalid irradiance data. Error: {e}")
+
+    print("\n🔚 Done.")
+
+
+if __name__ == "__main__":
+    main()
